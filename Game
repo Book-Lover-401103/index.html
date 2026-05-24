@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RPS MVVM: CHAOS + THEMES</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        /* ===== ORIGINAL THEME DEFINITIONS (kept intact) ===== */
+        :root {
+            --bg-color: #0f0f23;
+            --card-bg: rgba(20, 20, 40, 0.8);
+            --primary: #00ff88;
+            --secondary: #ff0055;
+            --accent: #00ffff;
+            --text-main: #e0e0e0;
+        }
+
+        .theme-classic { --bg-color: #f3f4f6; --card-bg: #ffffff; --primary: #3b82f6; --secondary: #ef4444; --accent: #10b981; --text-main: #1f2937; }
+        .theme-cyber { --bg-color: #050505; --card-bg: #111111; --primary: #00ffcc; --secondary: #ff0055; --accent: #ffff00; --text-main: #e0e0e0; }
+        .theme-deepsea { --bg-color: #0f172a; --card-bg: #1e293b; --primary: #06b6d4; --secondary: #8b5cf6; --accent: #2dd4bf; --text-main: #f1f5f9; }
+        .theme-matrix { --bg-color: #000000; --card-bg: #0a0a0a; --primary: #00ff00; --secondary: #008f11; --accent: #003b00; --text-main: #00ff00; }
+        .theme-neon { --bg-color: #0a0a1a; --card-bg: #1a1a2e; --primary: #ff00ff; --secondary: #00ffff; --accent: #ffff00; --text-main: #ffffff; }
+        .theme-rainbow {
+            --bg-color: linear-gradient(135deg, #ff0000, #ff9900, #ffff00, #33ff00, #0099ff, #6600ff);
+            --card-bg: rgba(255,255,255,0.85);
+            --primary: #ff0000;
+            --secondary: #ffff00;
+            --accent: #6600ff;
+            --text-main: #1a1a1a;
+        }
+
+        body {
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Courier New', monospace;
+            min-height: 100vh;
+            transition: all 0.5s ease;
+            overflow-x: hidden;
+        }
+
+        .game-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--primary);
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.2);
+            border-radius: 1rem;
+            padding: 2rem;
+        }
+
+        .theme-btn {
+            padding: 0.3rem 0.6rem;
+            border: 1px solid var(--primary);
+            background: transparent;
+            color: var(--text-main);
+            border-radius: 0.3rem;
+            cursor: pointer;
+            font-size: 0.7rem;
+            transition: all 0.3s;
+        }
+
+        .theme-btn:hover, .theme-btn.active {
+            background: var(--primary);
+            color: var(--bg-color);
+        }
+
+        .choice-btn {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 1rem;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .choice-btn:hover {
+            background: var(--primary);
+            color: #000;
+            transform: scale(1.1);
+            box-shadow: 0 0 20px var(--primary);
+        }
+
+        #particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        .taunt {
+            animation: shake 0.5s ease-in-out;
+            color: var(--secondary) !important;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .unicorn-mode {
+            animation: rainbow 1s infinite linear;
+        }
+
+        @keyframes rainbow {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="theme-cyber min-h-screen flex flex-col items-center justify-center p-4">
+
+<div id="particles"></div>
+
+<header class="w-full max-w-5xl mb-6">
+    <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
+        <h1 class="text-3xl font-bold glitch" data-text="RPS CHAOS">RPS CHAOS EDITION</h1>
+        <button onclick="toggleUnicorn()" class="text-xs uppercase opacity-50 hover:opacity-100">🦄 Unicorn Mode</button>
+    </div>
+    
+    <!-- THEME SELECTOR IS BACK! -->
+    <div id="themeContainer" class="flex flex-wrap gap-1 justify-center bg-black/30 p-2 rounded-lg backdrop-blur-sm"></div>
+</header>
+
+<main class="game-card w-full max-w-2xl">
+    <div class="flex justify-between items-center mb-8">
+        <div class="text-center">
+            <p class="text-sm uppercase">Player</p>
+            <p id="playerScore" class="text-5xl font-bold">0</p>
+        </div>
+        <div class="text-center">
+            <p id="resultMessage" class="text-3xl font-black" style="color: var(--accent);">READY?</p>
+            <p id="tauntMessage" class="text-xs h-6 mt-1" style="color: var(--secondary);"></p>
+        </div>
+        <div class="text-center">
+            <p class="text-sm uppercase">CPU</p>
+            <p id="computerScore" class="text-5xl font-bold">0</p>
+        </div>
+    </div>
+
+    <div class="flex justify-center items-center gap-8 my-10">
+        <div id="playerHand" class="text-8xl"><i class="fas fa-hand-rock"></i></div>
+        <div id="computerHand" class="text-8xl transform scale-x-[-1]"><i class="fas fa-hand-rock"></i></div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-4 mb-8">
+        <button onclick="play('rock')" class="choice-btn"><i class="fas fa-fist-raised mr-2"></i>Rock</button>
+        <button onclick="play('paper')" class="choice-btn"><i class="fas fa-hand-paper mr-2"></i>Paper</button>
+        <button onclick="play('scissors')" class="choice-btn"><i class="fas fa-cut mr-2"></i>Scissors</button>
+    </div>
+
+    <div class="text-center">
+        <button onclick="resetGame()" class="text-xs uppercase opacity-50 hover:opacity-100 hover:text-red-500">Reset Score</button>
+    </div>
+</main>
+
+<script>
+// ===== THEME MODEL & VIEWMODEL =====
+const ThemeModel = {
+    themes: [
+        { id: 'classic', name: 'Classic' },
+        { id: 'cyber', name: 'Cyber' },
+        { id: 'deepsea', name: 'Deep Sea' },
+        { id: 'matrix', name: 'Matrix' },
+        { id: 'neon', name: 'Neon' },
+        { id: 'rainbow', name: 'Rainbow' }
+    ],
+    currentTheme: 'cyber'
+};
+
+const ThemeViewModel = {
+    model: ThemeModel,
+    init() {
+        this.renderThemes();
+        this.setTheme(this.model.currentTheme);
+    },
+    renderThemes() {
+        const container = document.getElementById('themeContainer');
+        container.innerHTML = '';
+        this.model.themes.forEach(theme => {
+            const btn = document.createElement('button');
+            btn.className = `theme-btn ${this.model.currentTheme === theme.id ? 'active' : ''}`;
+            btn.textContent = theme.name;
+            btn.onclick = () => this.setTheme(theme.id);
+            container.appendChild(btn);
+        });
+    },
+    setTheme(themeId) {
+        document.body.className = `theme-${themeId} min-h-screen flex flex-col items-center justify-center p-4`;
+        this.model.currentTheme = themeId;
+        this.renderThemes();
+    }
+};
+
+// ===== AUDIO =====
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq, type = 'sine', duration = 0.1) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+// ===== GAME LOGIC =====
+const GameModel = { playerScore: 0, computerScore: 0, history: [] };
+const Taunts = ["Too slow!", "Is that all?", "Pathetic.", "My grandma plays better.", "Error 404: Skill not found."];
+
+function play(playerChoice) {
+    beep(440, 'square', 0.05);
+    
+    const choices = ['rock', 'paper', 'scissors'];
+    let computerChoice = choices[Math.floor(Math.random() * 3)];
+
+    if (GameModel.history.length > 2 && Math.random() > 0.4) {
+        const last = GameModel.history[GameModel.history.length - 1].player;
+        computerChoice = { rock: 'paper', paper: 'scissors', scissors: 'rock' }[last];
+    }
+
+    const icons = { rock: 'fa-hand-rock', paper: 'fa-hand-paper', scissors: 'fa-hand-scissors' };
+    document.getElementById('playerHand').innerHTML = `<i class="fas ${icons[playerChoice]}"></i>`;
+    document.getElementById('computerHand').innerHTML = `<i class="fas ${icons[computerChoice]}"></i>`;
+
+    let result = 'DRAW';
+    let freq = 220;
+
+    if (playerChoice === computerChoice) {
+        result = 'DRAW';
+        freq = 330;
+    } else if (
+        (playerChoice === 'rock' && computerChoice === 'scissors') ||
+        (playerChoice === 'paper' && computerChoice === 'rock') ||
+        (playerChoice === 'scissors' && computerChoice === 'paper')
+    ) {
+        result = 'YOU WIN';
+        GameModel.playerScore++;
+        explode();
+        freq = 880;
+    } else {
+        result = 'YOU LOSE';
+        GameModel.computerScore++;
+        document.getElementById('resultMessage').classList.add('taunt');
+        setTimeout(() => document.getElementById('resultMessage').classList.remove('taunt'), 500);
+        document.getElementById('tauntMessage').innerText = Taunts[Math.floor(Math.random() * Taunts.length)];
+        freq = 110;
+    }
+
+    beep(freq, 'triangle', 0.2);
+    document.getElementById('resultMessage').innerText = result;
+    document.getElementById('playerScore').innerText = GameModel.playerScore;
+    document.getElementById('computerScore').innerText = GameModel.computerScore;
+    GameModel.history.push({ player: playerChoice, computer: computerChoice });
+    if (GameModel.history.length > 5) GameModel.history.shift();
+}
+
+function resetGame() {
+    GameModel.playerScore = 0;
+    GameModel.computerScore = 0;
+    document.getElementById('playerScore').innerText = 0;
+    document.getElementById('computerScore').innerText = 0;
+    document.getElementById('resultMessage').innerText = 'RESET';
+    document.getElementById('tauntMessage').innerText = '';
+    beep(100, 'sawtooth', 0.5);
+}
+
+// ===== PARTICLES =====
+function explode() {
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 30; i++) {
+        const p = document.createElement('div');
+        p.style.cssText = `
+            position: absolute;
+            width: ${Math.random() * 10 + 5}px;
+            height: ${Math.random() * 10 + 5}px;
+            background: hsl(${Math.random() * 360}, 100%, 50%);
+            border-radius: 50%;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            opacity: 1;
+            transition: all ${Math.random() * 0.5 + 0.5}s ease-out;
+        `;
+        container.appendChild(p);
+        requestAnimationFrame(() => {
+            p.style.left = `${Math.random() * 100}vw`;
+            p.style.top = `${Math.random() * 100}vh`;
+            p.style.opacity = 0;
+        });
+        setTimeout(() => p.remove(), 1000);
+    }
+}
+
+// ===== UNICORN MODE =====
+function toggleUnicorn() {
+    document.body.classList.toggle('unicorn-mode');
+    beep(2000, 'sine', 0.1);
+    beep(1000, 'sine', 0.1);
+    beep(2000, 'sine', 0.1);
+}
+
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+    ThemeViewModel.init();
+});
+document.body.addEventListener('click', () => audioCtx.resume(), { once: true });
+</script>
+</body>
+</html>
